@@ -1,67 +1,145 @@
-# 🎭 Bot WhatsApp Stiker Bersuara
+# Bot WhatsApp Stiker Bersuara
 
-Bot WhatsApp yang mengubah gambar, GIF, dan video menjadi **stiker bersuara** (*sound sticker*).  
-Dibangun di atas [Baileys](https://github.com/WhiskeySockets/Baileys) dan [wa-sound-sticker](https://github.com/alkhrzmy/wa-sound-sticker).
+Bot WhatsApp berbasis Node.js untuk mengubah gambar, GIF, dan video menjadi stiker. Bot mendukung stiker biasa maupun stiker bersuara yang menyimpan audio pada pesan WhatsApp.
 
----
+Project ini menggunakan **Baileys** untuk terhubung ke WhatsApp Web dan **wa-sound-sticker** untuk membuat serta mengirim stiker bersuara dengan codec/protobuf tambahan.
 
-## ✨ Fitur
+## Fitur Utama
 
-| Perintah | Fungsi |
+- **Stiker biasa** (`.s`) dari gambar, GIF, atau video, dengan teks opsional.
+- **Stiker bersuara dari video** (`.ss`) menggunakan audio asli dari video.
+- **Stiker bersuara dari visual + audio** (`.ssuara`) dari gambar, GIF, atau video, lalu menerima voice note/file audio pengguna.
+- **Ganti watermark** (`.wm`) pada stiker biasa maupun stiker bersuara.
+- **Unduh media** (`.unduh`) dari link TikTok atau YouTube.
+- **Kirim ke Saluran WhatsApp** (`.setsaluran`, `.kirims`, `.ssaluran`) untuk admin.
+- **Admin** (`.block`, `.unblock`, `.stats`) untuk mengelola pengguna dan melihat statistik.
+- **Rate limit**, antrean pekerjaan, reconnect otomatis, serta logging dengan sensor nomor.
+
+Perintah dapat menggunakan awalan yang dikonfigurasi melalui `CMD_PREFIX`; nilai bawaan adalah `.`. Alias yang tersedia antara lain `.stiker`/`.sticker` untuk `.s`, `.bantuan` untuk `.help`, dan `.cancel` untuk `.batal`.
+
+## Teknologi yang Digunakan
+
+| Teknologi | Peran |
 |---|---|
-| `.ss` | Stiker bersuara dari video (audio otomatis diambil) |
-| `.ssuara` | Stiker bersuara dari gambar/GIF/video + audio dari pengguna |
-| `.batal` | Batalkan sesi `.ssuara` yang aktif |
-| `.help` | Tampilkan panduan |
-| `.ping` | Cek bot aktif |
-| `.block` / `.unblock` | (Admin) Kelola daftar blokir |
-| `.stats` | (Admin) Statistik penggunaan |
+| Node.js 20+ | Runtime aplikasi dan ESM (`"type": "module"`) |
+| Baileys 7 | Koneksi WhatsApp Web, autentikasi multi-file, download/upload media, dan event pesan |
+| wa-sound-sticker | Konversi visual/audio, metadata EXIF stiker, codec audio sticker, dan pengiriman stiker bersuara |
+| ffmpeg | Ekstraksi audio, konversi Ogg/Opus, pengambilan frame, dan fallback konversi GIF |
+| Sharp | Resize dan kompresi gambar/WebP |
+| better-sqlite3 | Penyimpanan blokir, statistik, pengaturan saluran, dan cache stiker bersuara |
+| p-queue | Antrean dengan batas konkurensi serta timeout pekerjaan |
+| Pino | Logging terstruktur dengan output yang lebih mudah dibaca |
+| dotenv | Pembacaan konfigurasi dari `.env` |
+| yt-dlp | Unduhan YouTube dan fallback unduhan TikTok |
+| Docker / Alpine / Tini | Deployment container, proses init, dan penanganan sinyal |
 
----
+Project juga menjalankan `scripts/postinstall.js` setelah instalasi untuk menyesuaikan patch pada `wa-sound-sticker` dan Baileys, terutama untuk dukungan Saluran WhatsApp.
 
-## ⚙️ Prasyarat
+## Cara Kerja
 
-- **Node.js** ≥ 20
-- **ffmpeg** terinstal di sistem (`ffmpeg -version`)
-- Akun WhatsApp yang didedikasikan untuk bot (jangan pakai nomor utama)
+1. `index.js` menyiapkan direktori sementara, database SQLite, dan koneksi WhatsApp.
+2. `src/core/connection.js` membuat socket Baileys, memasang codec sound sticker, dan menangani QR/reconnect.
+3. `src/core/eventHandler.js` menerima pesan, memeriksa blokir/rate limit, lalu meneruskan perintah ke handler.
+4. Handler media mengunduh file dari WhatsApp, memvalidasi tipe dan ukuran, lalu menyimpan file sementara.
+5. Pekerjaan berat dijalankan melalui antrean `p-queue`.
+6. `wa-sound-sticker` mengonversi dan mengirim stiker, sementara ffmpeg/Sharp menangani proses media pendukung.
+7. File sementara dibersihkan setelah proses selesai atau timeout.
 
----
+## Struktur Project
 
-## 🚀 Instalasi & Menjalankan
+```text
+.
+├── index.js                 # Entry point aplikasi
+├── src/
+│   ├── commands/            # Handler perintah WhatsApp
+│   ├── core/                # Koneksi, parser, routing, dan rate limit
+│   ├── queue/               # Antrean p-queue
+│   ├── services/            # Media, stiker, teks, dan video downloader
+│   ├── store/               # SQLite dan cache metadata
+│   └── utils/               # Konfigurasi, logger, reply, dan file sementara
+├── scripts/postinstall.js   # Patch dependensi setelah npm install
+├── data/                    # Sesi WhatsApp dan database SQLite
+├── tmp/                     # File media sementara
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
+```
 
-### 1. Clone dan install dependensi
+## Persyaratan
+
+### Menjalankan secara lokal
+
+- Node.js **20 atau lebih baru**
+- npm
+- ffmpeg tersedia pada `PATH`
+- yt-dlp tersedia pada `PATH` untuk fitur `.unduh`
+- Akun WhatsApp khusus bot
+
+Periksa ffmpeg:
+
+```bash
+ffmpeg -version
+```
+
+Periksa yt-dlp:
+
+```bash
+yt-dlp --version
+```
+
+### Menjalankan dengan Docker
+
+- Docker
+- Docker Compose
+
+> Image Docker saat ini menyediakan Node.js, ffmpeg, libvips, dan Tini. Jika membutuhkan `.unduh` YouTube, pastikan `yt-dlp` tersedia pada image atau tambahkan paket tersebut pada `Dockerfile`.
+
+## Instalasi Lokal
 
 ```bash
 git clone <repo-url>
 cd bot-wa-sticker-audio
 npm install
-```
-
-### 2. Konfigurasi
-
-```bash
 cp .env.example .env
-# Edit .env sesuai kebutuhan
-nano .env
 ```
 
-Isi wajib di `.env`:
+Edit `.env` sesuai kebutuhan. Contoh konfigurasi:
 
 ```env
-ADMINS=628123456789          # Nomor admin kamu
-PACK_NAME=Stiker Bersuara    # Nama paket stiker
-PUBLISHER=@nama              # Nama penerbit
+CMD_PREFIX=.
+ADMINS=628123456789,628987654321
+MAX_FILE_MB=10
+MAX_DOWNLOAD_MB=50
+MAX_AUDIO_SECONDS=5
+RATE_LIMIT_PER_MIN=5
+RATE_LIMIT_PER_HOUR=30
+QUEUE_CONCURRENCY=2
+JOB_TIMEOUT_SEC=30
+SESSION_AUDIO_WAIT_SEC=60
+PACK_NAME=Stiker Bersuara
+PUBLISHER=@bot
+DATA_DIR=./data
+TMP_DIR=./tmp
+NODE_ENV=development
 ```
 
-### 3. Jalankan
+Konfigurasi lengkap dan penjelasannya tersedia di `.env.example`.
+
+### Menjalankan
 
 ```bash
-node index.js
+npm start
 ```
 
-Scan QR code yang muncul di terminal dengan WhatsApp → Menu → Linked Devices.
+Untuk mode development dengan watch:
 
-### 4. Jalankan di background (PM2)
+```bash
+npm run dev
+```
+
+Saat pertama dijalankan, QR code akan muncul di terminal. Scan melalui **WhatsApp → Linked Devices → Link a Device**.
+
+### Menjalankan dengan PM2
 
 ```bash
 npm install -g pm2
@@ -70,106 +148,81 @@ pm2 save
 pm2 startup
 ```
 
----
-
-## 🐳 Docker
+## Menjalankan dengan Docker
 
 ```bash
-# Build & jalankan
-docker compose up -d
-
-# Lihat log (scan QR di sini)
+docker compose up -d --build
 docker compose logs -f
+```
 
-# Stop
+Untuk melihat QR code, jalankan `docker compose logs -f` dan scan QR yang ditampilkan.
+
+Untuk menghentikan:
+
+```bash
 docker compose down
 ```
 
-> **Penting:** Folder `data/` berisi sesi WhatsApp. Jangan hapus, jangan masukkan ke repo.
+Folder `data/` digunakan sebagai volume agar sesi WhatsApp dan database tetap tersimpan. Jangan hapus folder ini jika tidak ingin melakukan pairing ulang.
 
----
+## Penggunaan Perintah
 
-## 📂 Struktur Proyek
-
-```
-├── index.js                # Entry point
-├── src/
-│   ├── core/
-│   │   ├── connection.js   # Koneksi Baileys + reconnect
-│   │   ├── eventHandler.js # Router perintah
-│   │   ├── commandParser.js# Parse pesan WhatsApp
-│   │   └── rateLimiter.js  # Rate limiting per pengguna
-│   ├── commands/
-│   │   ├── ss.js           # Mode A: .ss (audio dari video)
-│   │   ├── ssuara.js       # Mode B: .ssuara (audio dari pengguna)
-│   │   ├── help.js         # .help
-│   │   ├── ping.js         # .ping
-│   │   ├── batal.js        # .batal
-│   │   └── admin.js        # .block / .unblock / .stats
-│   ├── services/
-│   │   ├── mediaValidator.js   # Validasi file (magic bytes)
-│   │   ├── visualConverter.js  # → WebP 512x512 (sharp + ffmpeg)
-│   │   ├── audioConverter.js   # → Ogg/Opus mono 48kHz (ffmpeg)
-│   │   └── stickerSender.js    # Kirim via wa-sound-sticker + Baileys
-│   ├── queue/
-│   │   └── jobQueue.js         # Antrean p-queue dengan timeout
-│   ├── store/
-│   │   └── database.js         # SQLite (blokir, statistik)
-│   └── utils/
-│       ├── config.js           # Konfigurasi dari env vars
-│       ├── logger.js           # Logger pino (sensor nomor)
-│       ├── tempFiles.js        # Manajemen file sementara
-│       └── reply.js            # Helper kirim pesan
-├── data/                   # Sesi Baileys + SQLite (gitignored)
-├── tmp/                    # File sementara (gitignored)
-├── Dockerfile
-├── docker-compose.yml
-└── .env.example
-```
-
----
-
-## 📋 Spesifikasi Teknis
-
-| Parameter | Nilai |
+| Perintah | Fungsi |
 |---|---|
-| Output visual | WebP 512×512 px |
-| Output audio | Ogg/Opus · mono · 48 kHz |
-| Maks. ukuran audio | 950 KB |
-| Maks. ukuran stiker statis | 100 KB |
-| Maks. ukuran stiker animasi | 500 KB |
-| Mimetype audio | `audio/ogg; codecs=opus` |
+| `.s` | Stiker biasa dari gambar/GIF/video |
+| `.ss` | Stiker bersuara dari video, memakai audio asli video |
+| `.ssuara` | Stiker bersuara dari visual, lalu kirim voice note/file audio |
+| `.batal` | Membatalkan sesi `.ssuara` yang aktif |
+| `.wm` | Mengganti watermark stiker yang dibalas |
+| `.unduh <link>` | Mengunduh video TikTok atau YouTube |
+| `.help` | Menampilkan bantuan |
+| `.ping` | Mengecek bot aktif |
+| `.block <nomor>` | Memblokir pengguna (admin) |
+| `.unblock <nomor>` | Membuka blokir pengguna (admin) |
+| `.stats` | Menampilkan statistik bot (admin) |
+| `.setsaluran <link>` | Menyimpan Saluran WhatsApp tujuan (admin) |
+| `.kirims` | Mengirim stiker yang dibalas ke Saluran (admin) |
+| `.ssaluran` | Membuat stiker dari video lalu mengirimnya ke Saluran (admin) |
 
----
+Contoh:
 
-## ⚠️ Fase 0 — Spike Testing (WAJIB sebelum deploy)
+```text
+.s
+.s Teks pada stiker
+.ss
+.ssuara Teks pada stiker
+.unduh https://youtu.be/xxxx
+.wm
+```
 
-Sebelum menggunakan bot secara penuh, verifikasi:
+Untuk perintah yang membutuhkan media, kirim media dengan caption perintah atau balas media tersebut menggunakan perintah.
 
-1. **API wa-sound-sticker** — Periksa `src/services/stickerSender.js` dan sesuaikan signature fungsi dengan versi library yang terinstal.
-2. **Batas ukuran WhatsApp** — Konfirmasi batas WebP dan Ogg yang diterima klien untuk stiker bersuara (nilai di PRD adalah asumsi).
-3. **Pemutaran audio** — Uji pada Android dan iOS dengan fitur stiker bersuara aktif.
-4. **Field protobuf 134** — Pastikan versi Baileys yang dipakai mendukung field ini. Lihat [issue #2932](https://github.com/WhiskeySockets/Baileys/issues/2932).
+## Detail Pemrosesan Media
 
----
+- Visual dikonversi ke WebP dengan ukuran target 512×512.
+- Gambar statis diproses oleh Sharp.
+- GIF diproses dengan Sharp dan memiliki fallback ffmpeg.
+- Video menggunakan frame pertama untuk stiker statis.
+- Audio dikonversi menjadi Ogg/Opus mono 48 kHz, maksimal durasi sesuai `MAX_AUDIO_SECONDS`.
+- File sementara dibersihkan setelah job selesai.
 
-## 🔒 Keamanan
+## Keamanan dan Data
 
-- ffmpeg dijalankan dengan array argumen (bukan string shell) — aman dari injeksi
-- Validasi file berdasarkan magic bytes, bukan ekstensi
-- File pengguna hanya disimpan di `/tmp` selama pemrosesan
-- Nomor telepon di log disensor sebagian
-- Folder `data/auth` wajib diproteksi dan tidak boleh masuk ke repo
+- `data/auth/` berisi kredensial WhatsApp dan tidak boleh dibagikan atau dimasukkan ke repository.
+- `.env` berisi konfigurasi lokal dan dikecualikan oleh `.gitignore`.
+- Nomor telepon disensor pada log.
+- Validasi media menggunakan magic bytes.
+- ffmpeg dijalankan melalui array argumen, bukan string shell.
+- Database SQLite disimpan di `data/bot.db` dan menggunakan WAL mode.
 
----
+## Batasan dan Catatan
 
-## ⚠️ Disclaimer
+- Bot menggunakan Baileys, library tidak resmi yang tidak berafiliasi dengan WhatsApp.
+- Penggunaan nomor khusus bot sangat disarankan karena ada risiko pembatasan atau pemblokiran akun.
+- Dukungan stiker bersuara bergantung pada format/protobuf yang diterima WhatsApp saat ini.
+- `.unduh` bergantung pada layanan TikWM untuk TikTok dan `yt-dlp` untuk YouTube/fallback.
+- Kinerja konversi bergantung pada CPU, ukuran media, dan batas konkurensi.
 
-Bot ini menggunakan library tidak resmi ([Baileys](https://github.com/WhiskeySockets/Baileys)) yang tidak berafiliasi dengan WhatsApp.  
-Gunakan nomor yang didedikasikan khusus untuk bot — **bukan nomor utama** — karena ada risiko pemblokiran akun oleh WhatsApp.
-
----
-
-## 📄 Lisensi
+## Lisensi
 
 MIT
