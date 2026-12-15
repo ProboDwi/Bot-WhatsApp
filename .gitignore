@@ -1,0 +1,31 @@
+# Dependensi
+node_modules/
+
+# File environment (berisi rahasia!)
+.env
+
+# Sesi Baileys (berisi kredensial WhatsApp)
+data/auth/
+
+# Database (bisa di-regenerasi)
+# data/bot.db  # <-- hapus komentar jika ingin ikut repo
+
+# File sementara
+tmp/
+
+# Log
+*.log
+logs/
+
+# PM2
+.pm2/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,36 @@
+services:
+  bot:
+    build: .
+    container_name: bot-wa-stiker
+    restart: unless-stopped
+
+    # ─── Environment ──────────────────────────────────────────────────────────
+    env_file:
+      - .env
+
+    # ─── Volume ───────────────────────────────────────────────────────────────
+    volumes:
+      # Sesi Baileys & database SQLite (WAJIB persisten)
+      - ./data:/app/data
+      # File sementara (tidak perlu persisten, tapi berguna untuk debug)
+      - bot-tmp:/app/tmp
+
+    # ─── Resource limit ───────────────────────────────────────────────────────
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+
+    # ─── Logging ──────────────────────────────────────────────────────────────
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  bot-tmp:

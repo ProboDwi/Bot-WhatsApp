@@ -1,0 +1,41 @@
+{
+  "name": "bot-wa-sticker-audio",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp Stiker Bersuara - Konversi gambar/GIF/video menjadi stiker bersuara",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "pm2": "pm2 start index.js --name bot-stiker --restart-delay=3000 --max-restarts=10",
+    "postinstall": "node scripts/postinstall.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "7.0.0",
+    "better-sqlite3": "^11.5.0",
+    "dotenv": "^16.4.5",
+    "file-type": "^19.6.0",
+    "p-queue": "^8.0.1",
+    "pino": "^9.5.0",
+    "pino-pretty": "^13.0.0",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.5",
+    "wa-sound-sticker": "github:alkhrzmy/wa-sound-sticker"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "stiker",
+    "sound-sticker",
+    "baileys"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "patch-package": "^8.0.1"
+  }
+}

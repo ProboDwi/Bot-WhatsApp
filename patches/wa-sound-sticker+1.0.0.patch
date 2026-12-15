@@ -1,0 +1,14 @@
+diff --git a/src/media.js b/src/media.js
+index 1234567..abcdefg 100644
+--- a/src/media.js
++++ b/src/media.js
+@@ -17,7 +17,7 @@ import {
+ } from './webp.js';
+ 
+ export const MAX_SOUND_STICKER_WEBP_BYTES = 950_000;
+ export const MAX_PLAIN_ANIMATED_WEBP_BYTES = 490_000;
+ export const MAX_PLAIN_STATIC_WEBP_BYTES = 98_000;
+ export const MAX_STICKER_AUDIO_BYTES = 950_000;
+-export const DEFAULT_MAX_DURATION_SEC = 10;
++export const DEFAULT_MAX_DURATION_SEC = 20;
+ export const ALLOWED_MYINSTANTS_HOSTS = new Set(['www.myinstants.com', 'myinstants.com']);
